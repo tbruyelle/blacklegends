@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Joyeux Noël Natacha</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 35%, #3d0f4a 0%, #19061f 55%, #0a030d 100%);
+      color: #fff6dc;
+      overflow-x: hidden;
+    }
+
+    /* Canvas pour les confettis dorés */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Particules dorées en arrière-plan */
+    .sparkles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 15% 20%, rgba(255, 223, 128, 0.8), transparent),
+        radial-gradient(2px 2px at 80% 15%, rgba(255, 239, 179, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 35% 75%, rgba(255, 215, 0, 0.6), transparent),
+        radial-gradient(2.5px 2.5px at 70% 80%, rgba(255, 223, 128, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 90% 50%, rgba(255, 239, 179, 0.5), transparent),
+        radial-gradient(2px 2px at 10% 60%, rgba(255, 215, 0, 0.7), transparent);
+      animation: twinkle 3s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.35; transform: translateY(0px); }
+      100% { opacity: 0.95; transform: translateY(-8px); }
+    }
+
+    /* Scène 3D */
+    .stage {
+      position: relative;
+      z-index: 1;
+      perspective: 1100px;
+      width: min(92vw, 420px);
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out, box-shadow 0.25s ease;
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.65),
+        0 0 38px rgba(255, 198, 64, 0.35);
+      border: 2px solid rgba(255, 215, 102, 0.65);
+      background: #140519;
+    }
+
+    .card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Reflet doré dynamique (shimmer / glare) */
+    .glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 238, 175, 0.48) 0%,
+        rgba(255, 204, 77, 0.16) 28%,
+        transparent 62%
+      );
+      mix-blend-mode: screen;
+      opacity: 0.9;
+    }
+
+    /* Balayage lumineux plus fréquent (double reflet) */
+    .sheen {
+      position: absolute;
+      inset: -50%;
+      pointer-events: none;
+      background: linear-gradient(
+        115deg,
+        transparent 38%,
+        rgba(255, 240, 180, 0.36) 46%,
+        rgba(255, 215, 90, 0.14) 50%,
+        rgba(255, 245, 200, 0.32) 54%,
+        transparent 62%
+      );
+      transform: translateX(-120%);
+      animation: sweep 2.2s ease-in-out infinite;
+      mix-blend-mode: screen;
+    }
+
+    @keyframes sweep {
+      0% { transform: translateX(-120%); }
+      60%, 100% { transform: translateX(120%); }
+    }
+
+    /* Zone d'action sous l'affiche */
+    .actions {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      width: min(92vw, 420px);
+    }
+
+    .btn-gold {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.03em;
+      color: #24092c;
+      background: linear-gradient(135deg, #ffe799 0%, #f5b935 50%, #ffd86b 100%);
+      box-shadow: 0 8px 25px rgba(245, 185, 53, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(245, 185, 53, 0.65);
+    }
+
+    .btn-gold:active {
+      transform: translateY(0);
+    }
+
+    .details {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: rgba(255, 232, 163, 0.1);
+      border: 1px solid rgba(255, 215, 102, 0.4);
+      backdrop-filter: blur(8px);
+      line-height: 1.5;
+      font-size: 0.95rem;
+      display: none;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .details.visible {
+      display: block;
+    }
+
+    .details strong {
+      color: #ffd86b;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <div class="sparkles" aria-hidden="true"></div>
+
+  <main class="stage" id="stage">
+    <div class="card" id="card">
+      <img src="affiche.jpg" alt="Joyeux Noël Natacha - Tes places pour Black Legends" />
+      <div class="glare" id="glare" aria-hidden="true"></div>
+      <div class="sheen" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <script>
+    const card = document.getElementById("card");
+    const stage = document.getElementById("stage");
+    const revealBtn = document.getElementById("revealBtn");
+    const details = document.getElementById("details");
+
+    // --- Effet Parallaxe 3D ---
+    const maxTilt = 14;
+
+    function applyTilt(xRatio, yRatio) {
+      const rotateY = (xRatio - 0.5) * maxTilt * 2;
+      const rotateX = (0.5 - yRatio) * maxTilt * 2;
+      card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`;
+      card.style.setProperty("--mx", `${(xRatio * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${(yRatio * 100).toFixed(1)}%`);
+    }
+
+    function resetTilt() {
+      card.style.transform = "rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
+      card.style.setProperty("--mx", "50%");
+      card.style.setProperty("--my", "50%");
+    }
+
+    stage.addEventListener("mousemove", (e) => {
+      const rect = stage.getBoundingClientRect();
+      applyTilt((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+    });
+    stage.addEventListener("mouseleave", resetTilt);
+
+    stage.addEventListener("touchmove", (e) => {
+      if (!e.touches.length) return;
+      const rect = stage.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (e.touches[0].clientX - rect.left) / rect.width));
+      const y = Math.min(1, Math.max(0, (e.touches[0].clientY - rect.top) / rect.height));
+      applyTilt(x, y);
+    }, { passive: true });
+    stage.addEventListener("touchend", resetTilt);
+
+    // --- Confettis dorés ---
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animId = null;
+    const colors = ["#FFD700", "#FFEA85", "#F5B935", "#FFF5D6", "#D9921E", "#FF7F50"];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 120, originY = 0.65) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 11;
+        particles.push({
+          x: canvas.width * (0.2 + Math.random() * 0.6),
+          y: canvas.height * originY,
+          vx: Math.cos(angle) * speed * (0.7 + Math.random() * 0.6),
+          vy: Math.sin(angle) * speed - 6 - Math.random() * 5,
+          size: 5 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 12,
+          life: 1,
+          decay: 0.008 + Math.random() * 0.008
+        });
+      }
+      if (!animId) updateConfetti();
+    }
+
+    function updateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((p) => p.life > 0);
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28; // gravité
+        p.vx *= 0.99; // frottement air
+        p.rotation += p.rotSpeed;
+        p.life -= p.decay;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+        ctx.restore();
+      }
+
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(updateConfetti);
+      } else {
+        animId = null;
+      }
+    }
+
+    // Petit lancer de confettis discret à l'ouverture
+    setTimeout(() => launchConfetti(55, 0.35), 400);
+
+    // Lancer automatique régulier de confettis
+    setInterval(() => {
+      const originY = 0.25 + Math.random() * 0.5; // position verticale aléatoire
+      launchConfetti(30 + Math.floor(Math.random() * 30), originY);
+    }, 2500);
+
+    // Explosion de confettis au clic / toucher
+    document.addEventListener("pointerdown", (e) => {
+      const originY = e.clientY / canvas.height;
+      launchConfetti(45, originY);
+      particles.slice(-45).forEach((p) => {
+        p.x = e.clientX + (Math.random() - 0.5) * 30;
+        p.y = e.clientY + (Math.random() - 0.5) * 30;
+      });
+    });
+
+  </script>
+</body>
+</html>
