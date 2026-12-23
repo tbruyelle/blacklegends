@@ -247,12 +247,12 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
-    function launchConfetti(count = 120, originY = 0.65) {
+    function launchConfetti(count = 120, originY = 0.65, originX = null) {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 4 + Math.random() * 11;
         particles.push({
-          x: canvas.width * (0.2 + Math.random() * 0.6),
+          x: originX !== null ? originX : canvas.width * (0.2 + Math.random() * 0.6),
           y: canvas.height * originY,
           vx: Math.cos(angle) * speed * (0.7 + Math.random() * 0.6),
           vy: Math.sin(angle) * speed - 6 - Math.random() * 5,
@@ -307,11 +307,7 @@
     // Explosion de confettis au clic / toucher
     document.addEventListener("pointerdown", (e) => {
       const originY = e.clientY / canvas.height;
-      launchConfetti(45, originY);
-      particles.slice(-45).forEach((p) => {
-        p.x = e.clientX + (Math.random() - 0.5) * 30;
-        p.y = e.clientY + (Math.random() - 0.5) * 30;
-      });
+      launchConfetti(45, originY, e.clientX);
     });
 
   </script>
